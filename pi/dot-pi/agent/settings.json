@@ -1,0 +1,36 @@
+{
+  "lastChangelogVersion": "1.8.0",
+  "theme": "dark",
+  "defaultProvider": "neuralwatt",
+  "defaultModel": "glm-5.3-flash",
+  "defaultThinkingLevel": "medium",
+  "packages": [
+    {
+      "source": "git:github.com/huggingface/pi-llama",
+      "extensions": [
+        "-index.ts"
+      ]
+    },
+    "npm:pi-neuralwatt-provider",
+    {
+      "source": "~/.config/nono/packages/nolabs-ai/pi"
+    },
+    "npm:pi-web-access",
+    "npm:@juicesharp/rpiv-ask-user-question"
+  ],
+  "enabledModels": [
+    "neuralwatt/glm-5.3",
+    "neuralwatt/glm-5.3-flash",
+    "neuralwatt/kimi-k3",
+    "neuralwatt/deepseek-v4.1-flash",
+    "neuralwatt/qwen-3.8-27b"
+  ],
+  "extensions": [
+    "-builtin:llama.cpp"
+  ],
+  "hideThinkingBlock": true,
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-neuralwatt-provider\",\"scope\":\"user\"}": "1.19.15",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
+  }
+}
