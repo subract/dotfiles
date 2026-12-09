@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo "usage: chat [name]" >&2
+  echo "  Creates (or reuses) ~/chats/<name> and starts a pi session named <name> there." >&2
+  echo "  Without a name, uses YYMMDD_HHMM." >&2
+  exit 1
+}
+
+# First arg is the chat name; anything after it is passed through to pi.
+if [[ $# -gt 0 ]]; then
+  name="$1"
+  shift
+else
+  name="$(date +%y%m%d_%H%M)"
+fi
+
+dir="$HOME/chats/$name"
+mkdir -p "$dir"
+
+cd "$dir"
+
+# Reuse the `pi` alias from zsh config so the sandbox invocation is defined in one place.
+aliases_file="$HOME/.config/zsh/aliases.zsh"
+pi_invocation="$(sed -n "s/^alias pi='\(.*\)'$/\1/p" "$aliases_file")"
+if [[ -z "$pi_invocation" ]]; then
+  echo "chat: could not read the 'pi' alias from $aliases_file" >&2
+  exit 1
+fi
+
+read -ra pi_argv <<< "$pi_invocation"
+exec "${pi_argv[@]}" --name "$name" "$@"
