@@ -3,7 +3,8 @@ set -euo pipefail
 
 usage() {
   echo "usage: chat [name]" >&2
-  echo "  Creates (or reuses) ~/chats/<name> and starts a pi session named <name> there." >&2
+  echo "  Creates (or reuses) ~/chats/<name> and starts (or resumes) the pi" >&2
+  echo "  session named <name> there." >&2
   echo "  Without a name, uses YYMMDD_HHMM." >&2
   exit 1
 }
@@ -21,6 +22,27 @@ mkdir -p "$dir"
 
 cd "$dir"
 
+# Reuse the existing pi session for this chat if one exists, so re-running
+# `chat <name>` picks up where the previous conversation left off instead of
+# starting a fresh session every time. Sessions are stored as JSONL files under
+# ~/.pi/agent/sessions/<encoded-cwd>/, where the cwd is encoded as
+# --<path with leading / stripped and /, \, : replaced by ->-- and the session's
+# current name is the last "session_info" entry in the file.
+agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+sessions_root="${PI_CODING_AGENT_SESSION_DIR:-$agent_dir/sessions}"
+encoded_dir="--$(printf '%s' "$PWD" | sed -e 's#^/##' -e 's#[/\\:]#-#g')--"
+
+latest_session=""
+for f in "$sessions_root/$encoded_dir"/*.jsonl; do
+  [[ -f "$f" ]] || continue
+  session_name="$(grep '"type":"session_info"' "$f" | tail -n 1 | sed -n 's/.*"name":"\([^"]*\)".*/\1/p')"
+  if [[ "$session_name" == "$name" ]]; then
+    if [[ -z "$latest_session" || "$f" -nt "$latest_session" ]]; then
+      latest_session="$f"
+    fi
+  fi
+done
+
 # Reuse the `pi` alias from zsh config so the sandbox invocation is defined in one place.
 aliases_file="$HOME/.config/zsh/aliases.zsh"
 pi_invocation="$(sed -n "s/^alias pi='\(.*\)'$/\1/p" "$aliases_file")"
@@ -30,4 +52,8 @@ if [[ -z "$pi_invocation" ]]; then
 fi
 
 read -ra pi_argv <<< "$pi_invocation"
-exec "${pi_argv[@]}" --name "$name" "$@"
+if [[ -n "$latest_session" ]]; then
+  exec "${pi_argv[@]}" --session "$latest_session" "$@"
+else
+  exec "${pi_argv[@]}" --name "$name" "$@"
+fi
