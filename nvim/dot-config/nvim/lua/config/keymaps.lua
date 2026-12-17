@@ -66,6 +66,12 @@ map("n", "<leader>tv", function()
   vim.api.nvim_win_set_buf(0, buf)
 end, { desc = "Move tab into vertical split" })
 
+-- Toggle line wrapping
+map("n", "<leader>w", function()
+  vim.opt.wrap = not vim.opt.wrap:get()
+  print(vim.opt.wrap:get() and "wrap: on" or "wrap: off")
+end, { desc = "Toggle line wrapping" })
+
 -- Toggle line numbers
 map("n", "<leader>tn", function()
   vim.opt.number = not vim.opt.number:get()

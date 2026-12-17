@@ -24,6 +24,7 @@ opt.signcolumn = "yes"    -- always show sign column (avoids text jumping with g
 opt.termguicolors = true  -- true color support
 opt.splitright = true
 opt.splitbelow = true
+opt.wrap = false          -- don't wrap long lines by default (toggle with <leader>w)
 
 -- Search: case-insensitive unless you type a capital
 opt.ignorecase = true
