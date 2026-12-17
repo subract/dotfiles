@@ -1,0 +1,196 @@
+#compdef fido-tracker
+
+# zsh completion for fido-tracker, emitted by `fido-tracker completion zsh`.
+#
+# Install either by writing it into a directory on $fpath as _fido-tracker:
+#   fido-tracker completion zsh > "${fpath[1]}/_fido-tracker"
+# or by evaluating it from your .zshrc (after compinit):
+#   eval "$(fido-tracker completion zsh)"
+
+_fido_tracker() {
+  local -a global_flags account_verbs key_verbs reg_verbs
+  global_flags=(--db --json --yes --tree --help -h)
+  account_verbs=(add list show edit rm verify)
+  key_verbs=(add list show edit rm)
+  reg_verbs=(add list show edit rm verify)
+
+  # Walk the words before the cursor to find the noun, verb, and positionals.
+  # Value-taking flags skip their argument so ids/values are not mistaken for
+  # commands.
+  local i w noun="" verb=""
+  local -a positional value_flags
+  value_flags=(--db --discoverable --account --key --username --notes --model --serial --firmware)
+  for (( i = 2; i < CURRENT; i++ )); do
+    w=${words[i]}
+    if (( ${value_flags[(Ie)$w]} )); then
+      (( i++ ))
+      continue
+    fi
+    case $w in
+      --*=*|--*|-h|-*) continue ;;
+      *)
+        if [[ -z $noun ]]; then
+          noun=$w
+        elif [[ -z $verb && $noun != audit && $noun != migrate && $noun != completion ]]; then
+          verb=$w
+        else
+          positional+=("$w")
+        fi
+        ;;
+    esac
+  done
+
+  local prev=${words[CURRENT-1]}
+  local cur=${words[CURRENT]}
+
+  # --flag=value: complete the value after the equals sign.
+  if [[ $cur == --*=* ]]; then
+    local flag=${cur%%=*}
+    compset -P '*='
+    _fido_flag_value "$flag"
+    return
+  fi
+
+  # Value-taking flags: complete their argument.
+  case $prev in
+    --db)
+      _files
+      return
+      ;;
+    --discoverable)
+      compadd -- resident non-resident unknown
+      return
+      ;;
+    --account)
+      _fido_ids account
+      return
+      ;;
+    --key)
+      _fido_ids key
+      return
+      ;;
+    --username|--notes|--model|--serial|--firmware)
+      return
+      ;;
+  esac
+
+  # Flag position: offer the flags valid for this command plus globals,
+  # omitting flags already present on the command line.
+  if [[ $cur == -* ]]; then
+    local -a flags unused
+    local f used
+    flags=(${global_flags[@]})
+    case $noun in
+      account)
+        case $verb in
+          add|edit) flags+=(--username --notes) ;;
+          rm) flags+=(--yes) ;;
+        esac
+        ;;
+      key)
+        case $verb in
+          add|edit) flags+=(--model --serial --firmware --notes) ;;
+          rm) flags+=(--yes) ;;
+        esac
+        ;;
+      reg|registration)
+        case $verb in
+          add) flags+=(--account --key --discoverable --notes) ;;
+          list) flags+=(--account --key --unverified) ;;
+          edit) flags+=(--discoverable --notes) ;;
+          rm) flags+=(--yes) ;;
+          verify) flags+=(--all) ;;
+        esac
+        ;;
+      audit) flags+=(--all) ;;
+    esac
+    for f in $flags; do
+      used=0
+      for w in "${(@)words[2,CURRENT-1]}"; do
+        [[ $w == $f || $w == $f=* ]] && used=1 && break
+      done
+      (( used )) || unused+=($f)
+    done
+    compadd -a unused
+    return
+  fi
+
+  # Positional completion.
+  if [[ -z $noun ]]; then
+    compadd -- account key reg audit migrate completion
+    return
+  fi
+  case $noun in
+    account)
+      if [[ -z $verb ]]; then
+        compadd -a account_verbs
+      else
+        case $verb in
+          show|edit|rm|verify) _fido_ids account ;;
+        esac
+      fi
+      ;;
+    key)
+      if [[ -z $verb ]]; then
+        compadd -a key_verbs
+      else
+        case $verb in
+          show|edit|rm) _fido_ids key ;;
+        esac
+      fi
+      ;;
+    reg|registration)
+      if [[ -z $verb ]]; then
+        compadd -a reg_verbs
+      else
+        case $verb in
+          show|edit|rm|verify) _fido_ids reg ;;
+        esac
+      fi
+      ;;
+    audit)
+      if (( ${#positional} == 0 )); then
+        compadd -- accounts security_keys registrations
+      else
+        case ${positional[1]} in
+          accounts|account) _fido_ids account ;;
+          security_keys|security_key|keys|key) _fido_ids key ;;
+          registrations|registration|regs|reg) _fido_ids reg ;;
+        esac
+      fi
+      ;;
+    completion)
+      compadd -- zsh
+      ;;
+  esac
+}
+
+# Complete numeric ids for accounts, keys or registrations by asking the CLI
+# for its JSON listing (no jq dependency: grep extracts the "id" fields).
+_fido_ids() {
+  local noun=$1 listing
+  local -a ids
+  case $noun in
+    account) listing=account ;;
+    key) listing=key ;;
+    reg) listing=reg ;;
+  esac
+  ids=(${(f)"$(command fido-tracker --json $listing list 2>/dev/null | grep -o '"id": *[0-9][0-9]*' | grep -o '[0-9][0-9]*')"})
+  (( ${#ids} )) && compadd -a ids
+}
+
+# Complete the value of a --flag=value form.
+_fido_flag_value() {
+  case $1 in
+    --discoverable) compadd -- resident non-resident unknown ;;
+    --account) _fido_ids account ;;
+    --key) _fido_ids key ;;
+    --db) _files ;;
+  esac
+}
+
+if [[ "$funcstack[1]" == "_fido_tracker" ]]; then
+  _fido_tracker "$@"
+else
+  compdef _fido_tracker fido-tracker
+fi
