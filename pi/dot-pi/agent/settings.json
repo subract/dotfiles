@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.10.0",
   "theme": "dark",
   "defaultProvider": "neuralwatt",
   "defaultModel": "glm-5.3-flash",
@@ -30,7 +30,7 @@
   ],
   "hideThinkingBlock": true,
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-neuralwatt-provider\",\"scope\":\"user\"}": "1.19.15",
+    "{\"source\":\"npm:pi-neuralwatt-provider\",\"scope\":\"user\"}": "1.20.4",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
   }
 }
